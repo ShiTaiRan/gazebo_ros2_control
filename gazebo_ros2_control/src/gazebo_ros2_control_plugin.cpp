@@ -30,6 +30,8 @@
 /* Author: Dave Coleman, Jonathan Bohren
    Desc:   Gazebo plugin for ros_control that allows 'hardware_interfaces' to be plugged in
    using pluginlib
+#include <fstream>
+#include <sstream>
 */
 
 #include <string>
@@ -220,9 +222,16 @@ void GazeboRosControlPlugin::Load(gazebo::physics::ModelPtr parent, sdf::Element
 
   // set the robot description parameter
   // to propagate it among controller manager and controllers
-  std::string rb_arg = std::string("robot_description:=") + urdf_string;
-  arguments.push_back(RCL_PARAM_FLAG);
-  arguments.push_back(rb_arg);
+  std::string tmp_yaml = "/tmp/gz_ros2_ctrl_" + impl_->model_nh_->get_name() + ".yaml";
+  {
+    std::ofstream ofs(tmp_yaml);
+    ofs << "/**:" << std::endl << "  ros__parameters:" << std::endl << "    robot_description: |" << std::endl;
+    std::istringstream iss(urdf_string);
+    std::string line;
+    while (std::getline(iss, line)) ofs << "      " << line << std::endl;
+  }
+  arguments.push_back(RCL_PARAM_FILE_FLAG);
+  arguments.push_back(tmp_yaml);
 
   if (sdf->HasElement("ros")) {
     sdf = sdf->GetElement("ros");
